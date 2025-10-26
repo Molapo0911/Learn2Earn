@@ -1,0 +1,225 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Learn2Earn — Auth</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;margin:0;padding:20px;color:#0f172a}
+    .card{max-width:520px;margin:28px auto;padding:18px;background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(2,6,23,0.06)}
+    h1{margin:0 0 8px;font-size:20px}
+    label{display:block;margin-top:10px;font-size:13px;color:#374151}
+    input{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px}
+    .row{display:flex;gap:8px;margin-top:12px}
+    button{background:#2563EB;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:#2563EB;border:1px solid #cfe8ff}
+    .muted{color:#6b7280;font-size:13px;margin-top:8px}
+    .status{margin-top:12px;padding:10px;border-radius:8px;background:#f1f5f9;border:1px solid #e6eefc}
+    a{color:#2563EB}
+    .small{font-size:13px}
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>Learn2Earn — Account</h1>
+    <div class="small muted">Sign up or sign in. Replace FIREBASE_CONFIG in this file to enable Firebase Auth.</div>
+
+    <div style="margin-top:14px">
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="you@example.com" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="min 6 characters" />
+
+      <div class="row">
+        <button id="btn-signup">Create account</button>
+        <button id="btn-signin" class="ghost">Sign in</button>
+        <button id="btn-signout" style="display:none" class="ghost">Sign out</button>
+      </div>
+
+      <div class="muted" style="margin-top:12px">
+        <strong>Mode:</strong> <span id="mode">Local fallback (no Firebase)</span>
+        <div id="note" class="muted">Local fallback stores accounts in your browser (development only). Replace the configuration to use Firebase.</div>
+      </div>
+
+      <div id="status" class="status" style="display:none"></div>
+      <div style="margin-top:12px"><a id="go-app" href="#" style="display:none">Open Learn2Earn app</a></div>
+    </div>
+  </div>
+
+<script type="module">
+/* ------------ CONFIG: If using Firebase, paste your config below ------------
+  Example from Firebase Console:
+  const FIREBASE_CONFIG = {
+    apiKey: "...",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT",
+    storageBucket: "...",
+    messagingSenderId: "...",
+    appId: "..."
+  };
+--------------------------------------------------------------------------- */
+const FIREBASE_CONFIG = {
+  apiKey: "REPLACE_ME",
+  authDomain: "REPLACE_ME.firebaseapp.com",
+  projectId: "REPLACE_ME",
+  storageBucket: "REPLACE_ME.appspot.com",
+  messagingSenderId: "REPLACE_ME",
+  appId: "REPLACE_ME"
+};
+
+
+const emailEl = document.getElementById('email');
+const passEl = document.getElementById('password');
+const btnSignup = document.getElementById('btn-signup');
+const btnSignin = document.getElementById('btn-signin');
+const btnSignout = document.getElementById('btn-signout');
+const statusEl = document.getElementById('status');
+const modeEl = document.getElementById('mode');
+const noteEl = document.getElementById('note');
+const goApp = document.getElementById('go-app');
+
+
+let useFirebase = false;
+if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey !== "REPLACE_ME") useFirebase = true;
+
+if (useFirebase) {
+  modeEl.textContent = 'Firebase Auth';
+  noteEl.textContent = 'Connected to Firebase Auth — make sure Email/Password sign-in is enabled in Firebase Console.';
+} else {
+  modeEl.textContent = 'Local fallback (no Firebase)';
+  noteEl.textContent = 'Local fallback stores accounts in your browser (development only). For production, configure Firebase and remove local fallback.';
+}
+
+
+let auth = null;
+let firebaseApp = null;
+
+if (useFirebase) {
+  try {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js');
+    const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } =
+      await import('https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js');
+
+    firebaseApp = initializeApp(FIREBASE_CONFIG);
+    auth = getAuth(firebaseApp);
+
+    
+    onAuthStateChanged(auth, user => {
+      if (user) onSignedIn(user.email);
+      else onSignedOut();
+    });
+
+    
+    btnSignup.addEventListener('click', async () => {
+      const email = emailEl.value.trim(); const pwd = passEl.value;
+      if (!email || pwd.length < 6) return alert('Enter valid email and password (min 6 chars).');
+      try {
+        await createUserWithEmailAndPassword(auth, email, pwd);
+        
+      } catch (err) {
+        showStatus('Error: ' + err.message, true);
+      }
+    });
+
+    btnSignin.addEventListener('click', async () => {
+      const email = emailEl.value.trim(); const pwd = passEl.value;
+      if (!email || !pwd) return alert('Enter email and password.');
+      try {
+        await signInWithEmailAndPassword(auth, email, pwd);
+      } catch (err) {
+        showStatus('Sign-in failed: ' + err.message, true);
+      }
+    });
+
+    btnSignout.addEventListener('click', async () => {
+      await signOut(auth);
+      
+    });
+
+  } catch (err) {
+    console.error('Firebase load error', err);
+    showStatus('Failed to load Firebase. Falling back to local auth.', true);
+    useFirebase = false;
+    modeEl.textContent = 'Local fallback (no Firebase)';
+  }
+}
+
+
+if (!useFirebase) {
+  
+  const LS_USERS = 'l2e_local_users';
+  function getLocalUsers(){ return JSON.parse(localStorage.getItem(LS_USERS) || '[]'); }
+  function saveLocalUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)); }
+
+  btnSignup.addEventListener('click', () => {
+    const email = emailEl.value.trim(); const pwd = passEl.value;
+    if (!email || pwd.length < 6) return alert('Enter valid email and password (min 6 chars).');
+    const users = getLocalUsers();
+    if (users.find(u => u.email === email)) return alert('Account already exists (local).');
+    users.push({ email, password: pwd });
+    saveLocalUsers(users);
+    onSignedIn(email, /*local=*/true);
+    showStatus('Account created (local).', false);
+  });
+
+  btnSignin.addEventListener('click', () => {
+    const email = emailEl.value.trim(); const pwd = passEl.value;
+    const users = getLocalUsers();
+    const user = users.find(u => u.email === email && u.password === pwd);
+    if (!user) return showStatus('Sign-in failed (local). Check email/password.', true);
+    onSignedIn(email, /*local=*/true);
+    showStatus('Signed in (local).', false);
+  });
+
+  btnSignout.addEventListener('click', () => {
+    onSignedOut();
+    showStatus('Signed out (local).', false);
+  });
+}
+
+
+function onSignedIn(email, local=false){
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = `<div>Signed in as <strong>${escapeHtml(email)}</strong> ${local ? '(local)' : '(firebase)'}</div>`;
+  btnSignout.style.display = 'inline-block';
+  btnSignin.style.display = 'none';
+  btnSignup.style.display = 'none';
+  emailEl.style.display = 'none';
+  passEl.style.display = 'none';
+  goApp.style.display = 'inline-block';
+  goApp.href = 'learn2earn-firebase.html'; // or your main app file
+  showStatus('You are signed in. Click "Open Learn2Earn app" to continue.', false);
+}
+
+function onSignedOut(){
+  statusEl.style.display = 'none';
+  btnSignout.style.display = 'none';
+  btnSignin.style.display = 'inline-block';
+  btnSignup.style.display = 'inline-block';
+  emailEl.style.display = 'block';
+  passEl.style.display = 'block';
+  goApp.style.display = 'none';
+}
+
+
+function showStatus(msg, isError=false){
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = `<div style="color:${isError ? '#b91c1c' : '#065f46'}">${escapeHtml(msg)}</div>`;
+}
+
+function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+
+(async function init(){
+  
+  if (!useFirebase) {
+    onSignedOut();
+  }
+})();
+
+</script>
+</body>
+</html>

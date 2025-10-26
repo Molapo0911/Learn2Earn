@@ -1,0 +1,588 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Learn2Earn — All-in-one (Auth + App)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{--bg:#f4f7fb;--card:#fff;--accent:#2563EB;--success:#16A34A;--muted:#6b7280;--radius:10px}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial;margin:0;background:var(--bg);color:#0f172a}
+    header{background:linear-gradient(90deg,#0ea5e9,#2563eb);color:white;padding:12px 16px}
+    header h1{margin:0;font-size:18px}
+    .wrap{max-width:1000px;margin:18px auto;padding:12px}
+    .card{background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .small{font-size:13px;color:var(--muted)}
+    button{background:var(--accent);color:white;border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid #cfe8ff}
+    input{padding:8px;border-radius:8px;border:1px solid #e6eefc}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef2ff;color:#1e40af;font-size:12px}
+    .badge.green{background:#ecfdf5;color:#065f46}
+    .cols-3{display:grid;grid-template-columns:1fr 360px;gap:12px}
+    @media(max-width:880px){.cols-3{grid-template-columns:1fr}}
+    .muted{color:var(--muted)}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .module-title{font-weight:600;margin:0}
+    .hidden{display:none}
+    .pill{background:#eef2e9;color:#065f46;padding:6px 8px;border-radius:999px}
+    .center{display:flex;align-items:center;gap:8px}
+    .earnings-list{max-height:220px;overflow:auto}
+    .top-auth{display:flex;gap:8px;align-items:center}
+    .auth-input{padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:white}
+    a.link{color:white;text-decoration:underline}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:1000px;margin:auto;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h1>Learn2Earn — learn skills, earn gigs</h1>
+        <div class="small">Complete short lessons & quizzes → unlock gigs → track earnings</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="signed-in-area" style="display:none" class="small center">
+          <span id="user-email" style="font-weight:600"></span>
+          <button id="btn-signout" class="ghost" style="color:white;border-color:rgba(255,255,255,0.2)">Sign out</button>
+        </div>
+
+        <div id="signed-out-area" style="display:flex;gap:8px;align-items:center">
+          <input id="auth-email" class="auth-input" type="email" placeholder="you@example.com" />
+          <input id="auth-pass" class="auth-input" type="password" placeholder="password" />
+          <button id="btn-signin">Sign in</button>
+          <button id="btn-signup" class="ghost">Sign up</button>
+          <button id="btn-google" class="ghost">Google</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="small">Mode: <span id="mode-label">Local-only</span></div>
+      <div class="small">Badges: <strong id="top-badges">0</strong> · Earnings: <strong id="top-earnings">$0.00</strong></div>
+    </div>
+
+    <div class="cols-3">
+      
+      <div>
+        <div class="card" id="modules-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div><strong>Micro-learning Modules</strong><div class="small muted">Short lessons + 3-question quizzes</div></div>
+            <div class="small muted">Complete a lesson → earn a badge → unlock gigs</div>
+          </div>
+          <div id="modules-list" class="list"></div>
+        </div>
+
+        <div class="card" id="gigs-card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div><strong>Gig Board</strong><div class="small muted">Gigs that pay — locked until you earn the required badge</div></div>
+          </div>
+          <div id="gigs-list" class="list"></div>
+        </div>
+      </div>
+
+      
+      <div>
+        <div class="card" id="lesson-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div><strong id="lesson-title">Welcome</strong><div class="small muted" id="lesson-sub">Choose a module to begin</div></div>
+            <div><span id="module-status" class="badge">Not started</span></div>
+          </div>
+          <div id="lesson-content" class="small muted">This demo includes short lessons, quizzes, and a gig board. Click a module's "Start" button to view lesson and take quiz.</div>
+
+          <div id="quiz-area" class="hidden" style="margin-top:12px">
+            <hr />
+            <div id="quiz-questions"></div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button id="submit-quiz">Submit Quiz</button>
+              <button id="back-to-modules" class="ghost">Back</button>
+            </div>
+            <div id="quiz-result" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div><strong>Earnings Log</strong><div class="small muted">Track completed gigs and payouts (cloud when signed in)</div></div>
+            <div><button id="clear-data" class="ghost">Clear local data</button></div>
+          </div>
+
+          <div class="small muted">Total: <span class="big" id="total-display">$0.00</span></div>
+          <div style="margin-top:8px">
+            <div class="earnings-list card" id="earnings-list" style="padding:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  
+  const FIREBASE_CONFIG = {
+    apiKey: "REPLACE_ME",
+    authDomain: "REPLACE_ME.firebaseapp.com",
+    projectId: "REPLACE_ME",
+    storageBucket: "REPLACE_ME.appspot.com",
+    messagingSenderId: "REPLACE_ME",
+    appId: "REPLACE_ME"
+  };
+  
+
+  
+  const MODULES = [
+    { id:'social', title:'Social Media Basics', duration:'10 min', description:'How to make a simple engaging social post, hashtags, and basic analytics.', content:`<p>Short posts, one CTA, 1–2 hashtags.</p>`, quiz:[
+      { q:'Good caption length?', choices:['1–2 sentences','5–6 paragraphs','No caption'], a:0 },
+      { q:'Hashtags to start with?', choices:['1–2','10+','None'], a:0 },
+      { q:'CTA means?', choices:['Tell users what to do next','Long description','Hidden links'], a:0 }
+    ]},
+    { id:'design', title:'Simple Graphic Design', duration:'12 min', description:'Templates, 2 fonts, alignment.', content:`<p>Use templates, keep 2 fonts, export PNG for social.</p>`, quiz:[
+      { q:'How many fonts safe?', choices:['2','6','10'], a:0 },
+      { q:'Social image export?', choices:['PNG','Word doc','BMP'], a:0 },
+      { q:'Templates help because?', choices:['Speed up design','Always perfect','They cost money'], a:0 }
+    ]},
+    { id:'excel', title:'Basic Excel / Data Entry', duration:'15 min', description:'Headings, SUM(), sorting.', content:`<p>Use SUM(), clear headers, sort to find top values.</p>`, quiz:[
+      { q:'Formula to sum?', choices:['SUM()','ADDALL()','TOTAL()'], a:0 },
+      { q:'Good headers?', choices:['Short and clear','Long paragraphs','Random symbols'], a:0 },
+      { q:'Why sort?', choices:['Find top values','Delete data','Change values'], a:0 }
+    ]}
+  ];
+
+  const GIGS = [
+    { id:'g1', title:'Create 3 social posts for a café', requiredBadge:'social', pay:8.00, description:'Design 3 posts and captions; deliver PNGs.' },
+    { id:'g2', title:'Make a simple flyer (A5)', requiredBadge:'design', pay:12.00, description:'Design a printable A5 flyer using templates.' },
+    { id:'g3', title:'Help a shop with stock spreadsheet', requiredBadge:'excel', pay:10.00, description:'Input 100 items into Excel and total values.' },
+    { id:'g4', title:'Generic micro task (no badge required)', requiredBadge:null, pay:4.00, description:'One-off small tasks like checking addresses.' }
+  ];
+
+  
+  const LS_BADGES = 'l2e_badges';
+  const LS_EARNINGS = 'l2e_earnings';
+  let badges = JSON.parse(localStorage.getItem(LS_BADGES) || '[]');
+  let earnings = JSON.parse(localStorage.getItem(LS_EARNINGS) || '[]');
+
+  
+  const modulesList = document.getElementById('modules-list');
+  const lessonTitle = document.getElementById('lesson-title');
+  const lessonSub = document.getElementById('lesson-sub');
+  const lessonContent = document.getElementById('lesson-content');
+  const quizArea = document.getElementById('quiz-area');
+  const quizQuestions = document.getElementById('quiz-questions');
+  const submitQuizBtn = document.getElementById('submit-quiz');
+  const backBtn = document.getElementById('back-to-modules');
+  const moduleStatus = document.getElementById('module-status');
+  const gigsList = document.getElementById('gigs-list');
+  const earningsList = document.getElementById('earnings-list');
+  const totalDisplay = document.getElementById('total-display');
+  const topBadgesEl = document.getElementById('top-badges');
+  const topEarningsEl = document.getElementById('top-earnings');
+  const clearDataBtn = document.getElementById('clear-data');
+
+  
+  const modeLabel = document.getElementById('mode-label');
+  const signedInArea = document.getElementById('signed-in-area');
+  const signedOutArea = document.getElementById('signed-out-area');
+  const userEmailEl = document.getElementById('user-email');
+  const btnSignout = document.getElementById('btn-signout');
+  const btnSignin = document.getElementById('btn-signin');
+  const btnSignup = document.getElementById('btn-signup');
+  const btnGoogle = document.getElementById('btn-google');
+  const authEmail = document.getElementById('auth-email');
+  const authPass = document.getElementById('auth-pass');
+
+  
+  let useFirebase = FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'REPLACE_ME';
+  let firebaseApp = null;
+  let auth = null;
+  let db = null;
+  let currentUid = null;
+
+  
+  modeLabel.textContent = useFirebase ? 'Firebase-enabled' : 'Local-only (no Firebase)';
+
+  
+  function saveState(){
+    localStorage.setItem(LS_BADGES, JSON.stringify(badges));
+    localStorage.setItem(LS_EARNINGS, JSON.stringify(earnings));
+  }
+
+  function renderModules(){
+    modulesList.innerHTML = '';
+    MODULES.forEach(m => {
+      const done = badges.includes(m.id);
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="module-title">${m.title} <span class="small muted">· ${m.duration}</span></div>
+            <div class="small muted">${m.description}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            ${done ? '<span class="badge green">Badge earned</span>' : '<span class="badge">Locked</span>'}
+            <div style="display:flex;gap:6px">
+              <button data-start="${m.id}">${done ? 'Review' : 'Start'}</button>
+              <button class="ghost" data-info="${m.id}">Info</button>
+            </div>
+          </div>
+        </div>
+      `;
+      modulesList.appendChild(el);
+    });
+
+    modulesList.querySelectorAll('[data-start]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const id = btn.getAttribute('data-start');
+        startLesson(id);
+      });
+    });
+    modulesList.querySelectorAll('[data-info]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const id = btn.getAttribute('data-info');
+        const mod = MODULES.find(x=>x.id===id);
+        alert(`${mod.title}\n\n${mod.description}\n\nDuration: ${mod.duration}`);
+      });
+    });
+  }
+
+  function renderLesson(moduleId){
+    const mod = MODULES.find(m=>m.id===moduleId);
+    lessonTitle.textContent = mod.title;
+    lessonSub.textContent = mod.duration + ' · ' + mod.description;
+    moduleStatus.textContent = badges.includes(mod.id) ? 'Badge earned' : 'In progress';
+    moduleStatus.className = badges.includes(mod.id) ? 'badge green' : 'badge';
+    lessonContent.innerHTML = mod.content;
+    
+    quizQuestions.innerHTML = '';
+    mod.quiz.forEach((q, idx)=>{
+      const qdiv = document.createElement('div');
+      qdiv.style.marginTop = '10px';
+      qdiv.innerHTML = `<div style="font-weight:600">${idx+1}. ${q.q}</div>`;
+      q.choices.forEach((c, ci)=>{
+        const choice = document.createElement('div');
+        choice.innerHTML = `<label class="small"><input type="radio" name="q-${idx}" value="${ci}" /> ${c}</label>`;
+        qdiv.appendChild(choice);
+      });
+      quizQuestions.appendChild(qdiv);
+    });
+    quizArea.classList.remove('hidden');
+  }
+
+  async function renderGigs(){
+    gigsList.innerHTML = '';
+    GIGS.forEach(g=>{
+      const unlocked = !g.requiredBadge || badges.includes(g.requiredBadge);
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="module-title">${g.title}</div>
+            <div class="small muted">${g.description}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small muted">Pay <strong>$${g.pay.toFixed(2)}</strong></div>
+            <div style="margin-top:10px">
+              ${unlocked ? `<button data-gid="${g.id}">Apply & Complete</button>` : `<div class="small muted gig-locked">Locked — requires <span class="pill">${g.requiredBadge || 'N/A'}</span></div>`}
+            </div>
+          </div>
+        </div>
+      `;
+      gigsList.appendChild(el);
+    });
+
+    gigsList.querySelectorAll('[data-gid]').forEach(btn=>{
+      btn.addEventListener('click', async e=>{
+        const gid = btn.getAttribute('data-gid');
+        const g = GIGS.find(x=>x.id===gid);
+        const ok = confirm(`Apply & complete: "${g.title}" for $${g.pay.toFixed(2)}? (This demo instantly marks it complete)`);
+        if(!ok) return;
+        const entry = { id: 'e-'+Date.now(), title: g.title, pay: g.pay, date: new Date().toISOString() };
+        earnings.unshift(entry);
+        saveState();
+        
+        if (useFirebase && currentUid) {
+          try { await pushEarningToCloud(entry); } catch(err){ console.error('pushEarningToCloud',err); }
+        }
+        renderEarnings();
+        renderGigs();
+        renderHeader();
+        alert('Great! Gig marked complete and payment added to earnings log.');
+      });
+    });
+  }
+
+  function renderEarnings(){
+    earningsList.innerHTML = '';
+    if (earnings.length === 0){ earningsList.innerHTML = '<div class="small muted">No earnings yet. Complete a gig to see entries.</div>'; return; }
+    earnings.forEach(en=>{
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.justifyContent = 'space-between';
+      row.style.alignItems = 'center';
+      row.style.padding = '6px 0';
+      row.innerHTML = `<div><div style="font-weight:600">${en.title}</div><div class="small muted">${new Date(en.date).toLocaleString()}</div></div><div style="font-weight:700">$${(en.pay||0).toFixed(2)}</div>`;
+      earningsList.appendChild(row);
+    });
+    const total = earnings.reduce((s,x)=>s+(x.pay||0),0);
+    totalDisplay.textContent = `$${total.toFixed(2)}`;
+  }
+
+  function renderHeader(){
+    topBadgesEl.textContent = badges.length;
+    const total = earnings.reduce((s,x)=>s+(x.pay||0),0);
+    topEarningsEl.textContent = `$${total.toFixed(2)}`;
+    
+    if (useFirebase && currentUid) {
+      signedOutArea.style.display = 'none';
+      signedInArea.style.display = 'flex';
+      userEmailEl.textContent = currentUid;
+    } else {
+      
+      signedOutArea.style.display = 'flex';
+      signedInArea.style.display = 'none';
+      userEmailEl.textContent = '';
+    }
+  }
+
+  
+  function startLesson(moduleId){
+    renderLesson(moduleId);
+    
+    backBtn.onclick = () => {
+      quizArea.classList.add('hidden');
+      lessonTitle.textContent = 'Welcome';
+      lessonSub.textContent = 'Choose a module to begin';
+      lessonContent.innerHTML = `This demo includes short lessons, quizzes, and a gig board. Click a module's "Start" button to view lesson and take quiz.`;
+      moduleStatus.textContent = 'Not started';
+      moduleStatus.className = 'badge';
+    };
+    
+    submitQuizBtn.onclick = ()=> submitQuiz(moduleId);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function submitQuiz(moduleId){
+    const mod = MODULES.find(m=>m.id === moduleId);
+    let correct = 0;
+    for (let i=0;i<mod.quiz.length;i++){
+      const radios = document.getElementsByName('q-'+i);
+      let selected = null;
+      for (const r of radios) if (r.checked) selected = Number(r.value);
+      if (selected === null) { alert('Please answer all questions.'); return; }
+      if (selected === mod.quiz[i].a) correct++;
+    }
+    const pass = correct >= Math.ceil(mod.quiz.length * 0.66);
+    const resultDiv = document.getElementById('quiz-result');
+    if (pass){
+      if (!badges.includes(mod.id)){
+        badges.push(mod.id);
+        saveState();
+        
+        if (useFirebase && currentUid) {
+          pushBadgeToCloud(mod.id).catch(err=>console.error('pushBadgeToCloud',err));
+        }
+        renderModules();
+        renderGigs();
+        renderEarnings();
+        renderHeader();
+      }
+      resultDiv.innerHTML = `<div style="color:var(--success);font-weight:700">You passed! ${correct}/${mod.quiz.length} — Badge earned: ${mod.title}</div>`;
+      moduleStatus.textContent = 'Badge earned';
+      moduleStatus.className = 'badge green';
+    } else {
+      resultDiv.innerHTML = `<div style="color:#b91c1c;font-weight:700">You scored ${correct}/${mod.quiz.length}. Try again to earn the badge.</div>`;
+    }
+  }
+
+  clearDataBtn.addEventListener('click', ()=>{
+    if (!confirm('Clear all local data (badges & earnings)?')) return;
+    badges = []; earnings = [];
+    saveState();
+    renderAll();
+  });
+
+  
+  async function initFirebase(){
+    if (!useFirebase) {
+      
+      modeLabel.textContent = 'Local-only (no Firebase)';
+      
+      setupLocalAuth();
+      renderAll();
+      return;
+    }
+
+    try {
+      const { initializeApp } = await import('https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js');
+      const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut: fbSignOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } =
+        await import('https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js');
+      const { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, query, orderBy } =
+        await import('https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js');
+
+      firebaseApp = initializeApp(FIREBASE_CONFIG);
+      auth = getAuth(firebaseApp);
+      db = getFirestore(firebaseApp);
+
+      modeLabel.textContent = 'Firebase-enabled';
+
+      
+      btnSignup.addEventListener('click', async () => {
+        const email = authEmail.value.trim(), pass = authPass.value;
+        if (!email || pass.length < 6) return alert('Enter valid email and password (min 6 chars).');
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          
+        } catch (err) { alert('Sign up error: ' + err.message); console.error(err); }
+      });
+
+      btnSignin.addEventListener('click', async () => {
+        const email = authEmail.value.trim(), pass = authPass.value;
+        if (!email || !pass) return alert('Enter email & password.');
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+        } catch (err) { alert('Sign in failed: ' + err.message); console.error(err); }
+      });
+
+      btnGoogle.addEventListener('click', async () => {
+        try {
+          const provider = new GoogleAuthProvider();
+          await signInWithPopup(auth, provider);
+        } catch (err) { alert('Google sign-in failed: ' + err.message); console.error(err); }
+      });
+
+      btnSignout.addEventListener('click', async () => {
+        try { await fbSignOut(auth); } catch (err) { console.error('Signout error',err); }
+      });
+
+      
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          currentUid = user.uid;
+          
+          signedOutArea.style.display = 'none';
+          signedInArea.style.display = 'flex';
+          userEmailEl.textContent = user.email || user.uid;
+          
+          await loadUserDataFromCloud(user.uid, { setLocal: true });
+        } else {
+          currentUid = null;
+          
+          signedOutArea.style.display = 'flex';
+          signedInArea.style.display = 'none';
+          userEmailEl.textContent = '';
+          renderAll();
+        }
+      });
+
+    } catch (err) {
+      console.error('Firebase init failed', err);
+      useFirebase = false;
+      modeLabel.textContent = 'Local-only (firebase failed)';
+      setupLocalAuth();
+      renderAll();
+    }
+  }
+
+  
+  async function pushBadgeToCloud(badgeId){
+    if (!useFirebase || !currentUid) return;
+    const userDocRef = doc(db, 'users', currentUid);
+    await setDoc(userDocRef, { badges }, { merge: true });
+  }
+  async function pushEarningToCloud(entry){
+    if (!useFirebase || !currentUid) return;
+    const earnCol = collection(db, 'users', currentUid, 'earnings');
+    await addDoc(earnCol, { title: entry.title, pay: entry.pay, createdAt: entry.date });
+  }
+
+  async function loadUserDataFromCloud(uid, opts = { setLocal: false }){
+    try {
+      const userDocRef = doc(db, 'users', uid);
+      const userSnap = await getDoc(userDocRef);
+      if (userSnap.exists()){
+        badges = userSnap.data().badges || [];
+      } else {
+        await setDoc(userDocRef, { badges: [] });
+        badges = [];
+      }
+      
+      const earnCol = collection(db, 'users', uid, 'earnings');
+      const earnSnap = await getDocs(query(earnCol, orderBy('createdAt', 'desc')));
+      earnings = [];
+      earnSnap.forEach(d => {
+        const data = d.data();
+        earnings.push({ id: d.id, title: data.title, pay: data.pay, date: data.createdAt });
+      });
+      if (opts.setLocal) saveState();
+      renderAll();
+    } catch (err) {
+      console.error('loadUserDataFromCloud', err);
+    }
+  }
+
+  
+  function setupLocalAuth(){
+    
+    const LS_USERS = 'l2e_local_users';
+    function localGetUsers(){ return JSON.parse(localStorage.getItem(LS_USERS) || '[]'); }
+    function localSaveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)); }
+
+    btnSignup.addEventListener('click', () => {
+      const email = authEmail.value.trim(), pass = authPass.value;
+      if (!email || pass.length < 6) return alert('Enter valid email and password (min 6 chars).');
+      const users = localGetUsers();
+      if (users.find(u=>u.email === email)) return alert('Local account already exists.');
+      users.push({ email, password: pass });
+      localSaveUsers(users);
+      
+      onLocalSignedIn(email);
+      alert('Local account created. You are signed in (local).');
+    });
+
+    btnSignin.addEventListener('click', () => {
+      const email = authEmail.value.trim(), pass = authPass.value;
+      const users = localGetUsers();
+      const u = users.find(x=>x.email === email && x.password === pass);
+      if (!u) return alert('Sign-in failed (local).');
+      onLocalSignedIn(email);
+    });
+
+    btnSignout.addEventListener('click', () => {
+      onLocalSignedOut();
+    });
+
+    function onLocalSignedIn(email){
+      signedOutArea.style.display = 'none';
+      signedInArea.style.display = 'flex';
+      userEmailEl.textContent = email + ' (local)';
+      renderAll();
+    }
+    function onLocalSignedOut(){
+      signedOutArea.style.display = 'flex';
+      signedInArea.style.display = 'none';
+      userEmailEl.textContent = '';
+      renderAll();
+    }
+  }
+
+  
+  function renderAll(){
+    renderModules();
+    renderGigs();
+    renderEarnings();
+    renderHeader();
+  }
+
+  
+  initFirebase().then(()=> {
+    
+  });
+
+  
+  renderAll();
+
+  </script>
+</body>
+</html>

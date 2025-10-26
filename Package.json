@@ -1,0 +1,19 @@
+
+{
+    "name":"learn2earn",
+    "version":"0.1.0",
+    "private":true,
+    "dependencies":{
+        "firebase":"^9.22.2",
+        "react":"^18.2.0",
+        "react-dom":"^18.2.0",
+        "react-scripts":"5.0.1",
+        "recharts":"^2.6.2"
+    },
+    "scripts":{
+        "start":"react-scripts start",
+        "build":"reacts-scriptsn build",
+        "test":"react-scripts test --env=jsdom",
+        "eject":"react-scripts eject"
+    }
+}
